@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Youth Bridge app</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#133052">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/img/icon.png"><link rel="apple-touch-icon" href="/img/pwa-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div class="stage">
+  <aside class="side">
+    <img class="logo-l" src="/img/logo-color.png" alt="Youth Bridge"><img class="logo-d" src="/img/logo-white.png" alt="Youth Bridge">
+    <h1>Your Youth Bridge app</h1>
+    <p>Daily check-ins, language lessons that work offline, Bri your helper, and a help button that reaches real people.</p>
+    <ul><li>On a phone, open this page and choose &ldquo;Add to Home Screen&rdquo; to install it.</li><li>Lessons you download keep working without internet.</li><li><a href="/">Back to the website</a></li></ul>
+  </aside>
+  <div class="phone" id="phone">
+    <div class="statusbar"><span id="clock"></span><span>5G &nbsp;&#9679;&#9679;&#9679;&#9679;</span></div><div class="notch"></div>
+    <section class="view on" id="v-home" aria-label="Home"></section>
+    <section class="view" id="v-learn" aria-label="Learn"></section>
+    <section class="view bri" id="v-bri" aria-label="Bri assistant"></section>
+    <section class="view" id="v-trip" aria-label="Journey"></section>
+    <section class="view" id="v-help" aria-label="Help"></section>
+    <nav class="tabbar" role="tablist" id="tabbar"><div class="ind" id="ind"></div></nav>
+    <div class="player" id="player" aria-modal="true" role="dialog"></div>
+    <div class="scrim" id="scrim"></div><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+    <div class="toast" id="toast" role="status"></div><div class="confetti" id="confetti"></div>
+    <div class="boot" id="boot"><img src="/img/icon-white.png" alt="" width="72"><h2>Youth Bridge</h2><p>Loading your app&hellip;</p></div>
+  </div>
+</div>
+<noscript>Youth Bridge needs JavaScript to run.</noscript>
+<script src="/js/common.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

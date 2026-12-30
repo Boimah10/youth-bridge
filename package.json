@@ -1,0 +1,20 @@
+{
+  "name": "youth-bridge-platform",
+  "version": "0.2.0",
+  "description": "Youth Bridge: website, student app, host family portal and staff dashboards",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node scripts/seed.js",
+    "reseed": "node scripts/seed.js --force",
+    "test": "node scripts/smoke-test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}

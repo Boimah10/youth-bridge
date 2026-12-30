@@ -1,0 +1,35 @@
+# Render Blueprint: two free web services from the same code.
+#   youth-bridge       the real website and platform (needs a Neon database)
+#   youth-bridge-demo  practice copy with invented people; resets itself on every restart
+services:
+  - type: web
+    name: youth-bridge
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - { key: NODE_VERSION, value: "22" }
+      - { key: COOKIE_SECURE, value: "true" }
+      - { key: TRUST_PROXY, value: "true" }
+      - { key: TRIAL_MODE, value: "true" }
+      - { key: REQUIRE_DATABASE, value: "true" }
+      - { key: DATABASE_URL, sync: false }
+      - { key: ADMIN_EMAIL, sync: false }
+      - { key: ADMIN_PASSWORD, sync: false }
+  - type: web
+    name: youth-bridge-demo
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - { key: NODE_VERSION, value: "22" }
+      - { key: COOKIE_SECURE, value: "true" }
+      - { key: TRUST_PROXY, value: "true" }
+      - { key: SEED_DEMO, value: "true" }
+      - { key: DEMO_PASSWORD, sync: false }

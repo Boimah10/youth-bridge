@@ -102,7 +102,7 @@ async function sseListen(c, onEvent) {
   ok((await host.call('GET', '/api/dashboard')).status === 403, 'host cannot open staff dashboard');
 
   // static pages
-  for (const p of ['/', '/login/', '/app/', '/portal/', '/sw.js']) { r = await fetch(base + p); ok(r.status === 200, 'page ' + p); }
+  for (const p of ['/', '/login/', '/app/', '/portal/', '/sw.js', '/robots.txt', '/sitemap.xml']) { r = await fetch(base + p); ok(r.status === 200, 'page ' + p); }
   ok((await fetch(base + '/../server.js')).status !== 200, 'path traversal blocked');
   ok((await fetch(base + '/data/users.json')).status === 404, 'data folder is not served');
 

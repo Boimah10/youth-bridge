@@ -199,3 +199,4 @@ figure.ph figcaption{position:absolute;left:14px;bottom:12px;font-size:11px;colo
 .banner{margin:60px 0 0}.form label,.form input,.form select,.form textarea{min-width:0;width:100%}.cmp input{min-width:0}
 /* phones: "Ask Bri" shrinks to its icon so it does not cover the text (the label stays for screen readers) */
 @media (max-width:560px){.fab{padding:9px;gap:0}.fab>span:not(.av){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+footer .mail{display:inline-block;padding:6px 0;font-size:15px;font-weight:600;color:var(--head)}

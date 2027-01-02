@@ -63,6 +63,7 @@ svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .node text{font-family:'Poppins',sans-serif;pointer-events:none}
 .info{margin-top:6px;padding:16px 18px;border-radius:22px;background:rgba(255,255,255,.1);display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:center;min-height:116px}
 .info h3{font-size:19px;font-weight:700}.info small{display:block;color:var(--pale);font-size:12.5px}
+.info .plan{grid-column:1/-1;margin:0 0 -4px;font-size:12px;font-weight:600;color:#F3A45C}
 .info .nums{display:flex;gap:18px;grid-column:1/-1;font-size:13px;color:var(--pale)}.info .nums b{display:block;color:#fff;font-size:20px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:99px;font-size:11.5px;font-weight:600}
 .chip.or{background:var(--orange);color:#fff}.chip.nv2{background:#fff;color:var(--navy)}

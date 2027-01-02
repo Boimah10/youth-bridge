@@ -458,14 +458,14 @@ R('GET', '/api/events', { auth: true, raw: true }, (req, res, ctx) => {
 });
 
 // ---------------- static files ----------------
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.xml': 'application/xml; charset=utf-8', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.mp3': 'audio/mpeg', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.xml': 'application/xml; charset=utf-8', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
 function serveStatic(req, res, pathname) {
   let p = decodeURIComponent(pathname); if (p.endsWith('/')) p += 'index.html';
   let file = path.normalize(path.join(PUBLIC, p)); if (!file.startsWith(PUBLIC + path.sep)) return fail(res, 403, 'Forbidden');
   if (!path.extname(file)) { if (fs.existsSync(file + '.html')) file += '.html'; else if (fs.existsSync(path.join(file, 'index.html'))) { res.writeHead(302, { location: pathname + '/' }); return res.end(); } }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, { 'content-type': 'text/html; charset=utf-8' }); return res.end('<!doctype html><meta charset=utf-8><title>Not found</title><body style="font-family:system-ui;padding:40px"><h1>Page not found</h1><p><a href="/">Back to Youth Bridge</a></p>'); }
-    const ext = path.extname(file).toLowerCase(); const h = { 'content-type': MIME[ext] || 'application/octet-stream', 'cache-control': ['.jpg', '.jpeg', '.png', '.webp', '.woff2'].includes(ext) ? 'public, max-age=86400' : 'no-cache' };
+    const ext = path.extname(file).toLowerCase(); const h = { 'content-type': MIME[ext] || 'application/octet-stream', 'cache-control': ['.jpg', '.jpeg', '.png', '.webp', '.woff2', '.mp3'].includes(ext) ? 'public, max-age=86400' : 'no-cache' };
     if (file.endsWith('sw.js')) h['service-worker-allowed'] = '/';
     h.etag = '"' + crypto.createHash('sha1').update(data).digest('base64url').slice(0, 16) + '"';
     if (req.headers['if-none-match'] === h.etag) { res.writeHead(304, h); return res.end(); } // saves data on slow connections
@@ -475,7 +475,7 @@ function serveStatic(req, res, pathname) {
 
 // ---------------- main handler ----------------
 const SEC = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'x-frame-options': 'DENY', 'permissions-policy': 'camera=(), microphone=(self), geolocation=(self)',
-  'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" };
+  'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" };
 if (DEMO) SEC['x-robots-tag'] = 'noindex'; // search engines should list the real site, not the demo
 if (SECURE) SEC['strict-transport-security'] = 'max-age=15552000';
 const clientIp = (req) => (TRUST_PROXY && (req.headers['cf-connecting-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0].trim())) || req.socket.remoteAddress || '';

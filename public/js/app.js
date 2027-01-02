@@ -118,8 +118,13 @@ function localSection(){const ks=Object.keys(LOCAL);if(!ks.length)return '';
   if(ks.includes(host)){ks.splice(ks.indexOf(host),1);ks.unshift(host)}
   return `<div class="sec"><h2>${L('Local phrases','Expressions locales')}</h2><span>${L('What people say every day','Ce qu’on dit au quotidien')}</span></div>
    <div class="cats">${ks.map(k=>`<button data-local="${k}" aria-pressed="${k===cur}">${esc(cName(k))}</button>`).join('')}</div>
-   <div class="card" style="padding:6px 16px">${list.map(p=>`<div class="phrase"><div><b>${esc(p.text)}</b><span>${esc(L(p.en,p.fr))}</span></div><small class="lng">${esc(L(p.lang,LANGS_FR[p.lang]||p.lang))}</small></div>`).join('')}</div>
+   <div class="card" style="padding:6px 16px">${list.map(p=>{const tag=p.audio?'button':'div';return `<${tag} class="phrase"${p.audio?` data-clip="${esc(p.audio)}" aria-label="${L('Listen to','Écouter')} ${esc(p.text)}"`:''}><div><b>${esc(p.text)}</b><span>${esc(L(p.en,p.fr))}</span></div><div class="row"><small class="lng">${esc(L(p.lang,LANGS_FR[p.lang]||p.lang))}</small>${p.audio?`<div class="spk">${ico('vol')}</div>`:''}</div></${tag}>`}).join('')}</div>
+   ${list.some(p=>p.audio)?`<p class="demo">${L('Tap a phrase to hear a local speaker.','Touche une expression pour écouter une personne du pays.')}</p>`:''}
    ${list.some(p=>!p.checked)?`<p class="demo">${L('Draft examples. A local speaker still needs to check these phrases.','Exemples provisoires. Une personne qui parle la langue doit encore les vérifier.')}</p>`:''}`}
+/* voice clips are fetched ahead of time, so they play at once and keep working offline */
+const CLIPS={};let player=null;
+function loadClips(){Object.values(LOCAL).flat().forEach(p=>{if(p.audio&&!CLIPS[p.audio])fetch(p.audio).then(r=>r.ok?r.blob():null).then(b=>{if(b)CLIPS[p.audio]=URL.createObjectURL(b)}).catch(()=>{})})}
+function playClip(src){try{speechSynthesis.cancel()}catch(e){}if(!player)player=new Audio();player.pause();player.src=CLIPS[src]||src;player.play().catch(()=>toast(L('This recording could not be played. Try again when you are online.','Impossible de lire cet enregistrement. Réessaie une fois en ligne.')))}
 function renderLearn(){
   const c=S.course,name=c==='fr'?L('French','français'):L('English','anglais');
   const xpToday=S.dayXp.d===day()?S.dayXp.x:0;
@@ -304,7 +309,7 @@ function pwSheet(){sheet(`<h3>${L('Change password','Changer le mot de passe')}<
 
 
 /* ---------- events ---------- */
-document.addEventListener('click',async e=>{const t=e.target.closest('[data-ui],[data-ci],[data-jump],[data-course],[data-lesson],[data-phr],[data-local],[data-say],[data-ask],[data-profile],[data-av],[data-arrive],[data-off],#shClose,#tell,#snd,#pf-save,#pf-out,#pf-pw,#pw-go,#to .opt');if(!t)return;
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-ui],[data-ci],[data-jump],[data-course],[data-lesson],[data-phr],[data-local],[data-clip],[data-say],[data-ask],[data-profile],[data-av],[data-arrive],[data-off],#shClose,#tell,#snd,#pf-save,#pf-out,#pf-pw,#pw-go,#to .opt');if(!t)return;
   if(t.dataset.ui){S.ui=t.dataset.ui;save();try{localStorage.setItem('yb-ui',S.ui)}catch(er){};document.documentElement.lang=S.ui;renderAll();YB.api('PATCH','/api/me',{uiLang:S.ui}).catch(()=>{})}
   else if(t.dataset.ci)setCheckin(t.dataset.ci);
   else if(t.dataset.jump){if('closesheet' in t.dataset)closeSheet();go(t.dataset.jump)}
@@ -312,6 +317,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-ui],
   else if(t.dataset.lesson)openLesson(t.dataset.lesson);
   else if(t.dataset.phr){S.phrase=t.dataset.phr;save();renderLearn()}
   else if(t.dataset.local){const x=$('#v-learn .cats [data-local]').parentNode.scrollLeft;S.local=t.dataset.local;save();renderLearn();$('#v-learn .cats [data-local]').parentNode.scrollLeft=x}
+  else if(t.dataset.clip)playClip(t.dataset.clip);
   else if(t.dataset.say!==undefined){const p=pairOf(PHR[S.phrase].a[+t.dataset.say],S.course);say(p.t,TL(S.course))}
   else if(t.dataset.ask)ask(t.dataset.ask);
   else if(t.dataset.profile!==undefined)profileSheet();
@@ -350,7 +356,7 @@ async function boot(){
   renderAll();go(S.tab);clock();setInterval(clock,30000);flushQueue();
   $('#boot').classList.add('gone');setTimeout(()=>$('#boot').remove(),600);
   if(window.EventSource&&online()){try{const es=new EventSource('/api/events');es.addEventListener('sos-ack',ev=>{const d=JSON.parse(ev.data);vib([20,40,20]);sheet(`<h3>${L('Help is responding','L’aide répond')}</h3><p>${esc(d.by)} ${L('has seen your alert and is responding.','a vu ton alerte et répond.')}</p><button class="cta nv" style="margin-top:16px" id="shClose">OK</button>`)})}catch(e){}}
-  if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').then(()=>navigator.serviceWorker.ready).then(()=>renderLearn()).catch(()=>{})}
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{renderLearn();loadClips()}).catch(loadClips)}else loadClips();
 }
 boot();
 })();

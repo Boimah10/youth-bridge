@@ -57,7 +57,9 @@ async function sseListen(c, onEvent) {
   ok((await st.call('GET', '/api/lessons')).json.units.length === 4, 'lessons available (for offline download)');
   { const { LOCAL, localPhrases } = require('../lib/local-phrases.data'), shown = (await st.call('GET', '/api/lessons')).json.local;
     ok(shown && Object.values(shown).flat().every((p) => p.checked), 'real site never shows unchecked local phrases');
-    ok(Object.keys(localPhrases({ drafts: true })).length === 5 && Object.values(LOCAL).flat().every((p) => p.length === 5 && p.slice(0, 4).every(Boolean)), 'demo has local phrases for all five countries');
+    ok(Object.keys(localPhrases({ drafts: true })).length === 5 && Object.values(LOCAL).flat().every((p) => p.length >= 5 && p.slice(0, 4).every(Boolean)), 'demo has local phrases for all five countries');
+    const clips = Object.values(LOCAL).flat().map((p) => p[5]).filter(Boolean), got = await Promise.all(clips.map((c) => fetch(base + c)));
+    ok(clips.length > 0 && got.every((r) => r.status === 200 && r.headers.get('content-type') === 'audio/mpeg'), 'every voice clip can be played');
     const mix = localPhrases({ data: { LR: [['a', 'b', 'c', 'd', true], ['e', 'b', 'c', 'd', false]], GH: [['a', 'b', 'c', 'd', false]] } });
     ok(mix.LR.length === 1 && mix.LR[0].text === 'a' && !mix.GH, 'only checked phrases are published'); }
   r = await st.call('POST', '/api/progress', { lessonId: 'u1l1', gain: 40, accuracy: 90 }); ok(r.json.saved === 1, 'lesson progress saved');

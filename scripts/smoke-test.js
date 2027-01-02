@@ -55,6 +55,11 @@ async function sseListen(c, onEvent) {
   r = await st.call('GET', '/api/me'); ok(r.json.user.role === 'student' && !r.json.user.passHash, 'profile returned without password hash');
   ok((await st.call('PATCH', '/api/me', { bio: 'Hello from Monrovia' })).json.user.bio === 'Hello from Monrovia', 'student edits profile');
   ok((await st.call('GET', '/api/lessons')).json.units.length === 4, 'lessons available (for offline download)');
+  { const { LOCAL, localPhrases } = require('../lib/local-phrases.data'), shown = (await st.call('GET', '/api/lessons')).json.local;
+    ok(shown && Object.values(shown).flat().every((p) => p.checked), 'real site never shows unchecked local phrases');
+    ok(Object.keys(localPhrases({ drafts: true })).length === 5 && Object.values(LOCAL).flat().every((p) => p.length === 5 && p.slice(0, 4).every(Boolean)), 'demo has local phrases for all five countries');
+    const mix = localPhrases({ data: { LR: [['a', 'b', 'c', 'd', true], ['e', 'b', 'c', 'd', false]], GH: [['a', 'b', 'c', 'd', false]] } });
+    ok(mix.LR.length === 1 && mix.LR[0].text === 'a' && !mix.GH, 'only checked phrases are published'); }
   r = await st.call('POST', '/api/progress', { lessonId: 'u1l1', gain: 40, accuracy: 90 }); ok(r.json.saved === 1, 'lesson progress saved');
   ok((await st.call('GET', '/api/progress')).json.xp >= 40, 'xp updated');
   ok((await st.call('POST', '/api/progress', { items: [{ lessonId: 'nope', gain: 999 }] })).json.saved === 0, 'invalid offline-sync items ignored');

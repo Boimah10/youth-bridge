@@ -20,6 +20,7 @@ const auth = require('./lib/auth');
 const bri = require('./lib/bri');
 const notify = require('./lib/notify');
 const UNITS = require('./lib/lessons.data');
+const { localPhrases } = require('./lib/local-phrases.data');
 
 const PORT = +process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -29,7 +30,8 @@ const SECURE = process.env.COOKIE_SECURE === 'true';
 const TRUST_PROXY = process.env.TRUST_PROXY === 'true'; // set when a hosting service sits in front of this server
 const TRIAL = process.env.TRIAL_MODE === 'true';        // shows "trial version" notices
 const DEMO = process.env.SEED_DEMO === 'true';          // public demo with invented people, never real data
-const LESSON_VERSION = 'v1-' + crypto.createHash('md5').update(JSON.stringify(UNITS)).digest('hex').slice(0, 8);
+const LOCAL = localPhrases({ drafts: DEMO });          // unchecked phrases are shown on the demo only
+const LESSON_VERSION = 'v1-' + crypto.createHash('md5').update(JSON.stringify([UNITS, LOCAL])).digest('hex').slice(0, 8);
 
 // ---------------- helpers ----------------
 const send = (res, code, obj, headers) => { if (res.headersSent) return; const b = JSON.stringify(obj); res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }); res.end(b); };
@@ -196,7 +198,7 @@ R('POST', '/api/me/password', { auth: true }, (req, res, ctx) => {
 });
 
 // ---- lessons and progress ----
-R('GET', '/api/lessons', { auth: true }, (req, res) => json(res, 200, { version: LESSON_VERSION, units: UNITS }, { 'cache-control': 'private, max-age=60' }));
+R('GET', '/api/lessons', { auth: true }, (req, res) => json(res, 200, { version: LESSON_VERSION, units: UNITS, local: LOCAL }, { 'cache-control': 'private, max-age=60' }));
 R('GET', '/api/progress', { auth: ['student'] }, (req, res, ctx) => {
   const rows = store.filter('progress', (p) => p.studentId === ctx.user.id); const done = {}; rows.forEach((r) => { done[r.lessonId] = true; });
   const t = today(), dayXp = rows.filter((r) => r.day === t).reduce((s, r) => s + r.gain, 0);

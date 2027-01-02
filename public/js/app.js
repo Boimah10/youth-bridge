@@ -4,7 +4,7 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const esc=YB.esc;
 const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const yest=()=>{const d=new Date();d.setDate(d.getDate()-1);return day(d)};
-let ME=null,CFG=null,UNITS=[],ALL=[],PHR={},SCHED=[],HOST=null,CONTACTS=null,KEY='yb-app-v2';
+let ME=null,CFG=null,UNITS=[],LOCAL={},ALL=[],PHR={},SCHED=[],HOST=null,CONTACTS=null,KEY='yb-app-v2';
 const DEF={ui:'en',tab:'home',course:'fr',xp:0,streak:0,last:null,dayXp:{d:day(),x:0},done:{},ci:null,queue:[],phrase:'help',shareLoc:true};
 let S={...DEF};
 function loadState(){try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S={...DEF}}}
@@ -46,8 +46,8 @@ const FACE={g:'<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="2
 function buildDerived(){ALL=UNITS.flatMap(u=>u.lessons.map(l=>({...l,unit:u})));const g=(ui,li)=>UNITS[ui]&&UNITS[ui].lessons[li]?UNITS[ui].lessons[li].items:[];
  PHR={help:{en:'Help',fr:'Aide',a:g(3,0)},home:{en:'At home',fr:'À la maison',a:g(1,0).slice(0,4).concat(g(1,1).slice(1,4))},school:{en:'At school',fr:'À l’école',a:g(2,0).slice(4)},city:{en:'In town',fr:'En ville',a:g(2,1)}}}
 async function loadLessons(){let cached=null;try{cached=JSON.parse(localStorage.getItem('yb-lessons')||'null')}catch(e){}
-  try{const r=await YB.api('GET','/api/lessons');UNITS=r.units;try{localStorage.setItem('yb-lessons',JSON.stringify({version:r.version,units:r.units,at:Date.now()}))}catch(e){};buildDerived();return 'network'}
-  catch(e){if(cached){UNITS=cached.units;buildDerived();return 'cache'}throw e}}
+  try{const r=await YB.api('GET','/api/lessons');UNITS=r.units;LOCAL=r.local||{};try{localStorage.setItem('yb-lessons',JSON.stringify({version:r.version,units:r.units,local:LOCAL,at:Date.now()}))}catch(e){};buildDerived();return 'network'}
+  catch(e){if(cached){UNITS=cached.units;LOCAL=cached.local||{};buildDerived();return 'cache'}throw e}}
 function lessonPack(){try{return JSON.parse(localStorage.getItem('yb-lessons')||'null')}catch(e){return null}}
 async function loadProgress(){try{const p=await YB.api('GET','/api/progress');S.xp=p.xp;S.streak=p.streak;S.last=p.last;S.done=p.done;S.dayXp={d:day(),x:p.dayXp};save()}catch(e){}}
 async function flushQueue(quiet){if(!S.queue.length||!online())return;const q=[...S.queue];
@@ -111,6 +111,15 @@ function offlineCard(){const pk=lessonPack(),sw=!!(navigator.serviceWorker&&navi
 
 function unitProg(u){return u.lessons.filter(l=>S.done[l.id]).length}
 function unlocked(l){const i=ALL.findIndex(x=>x.id===l.id);return i===0||S.done[ALL[i-1].id]||S.done[l.id]}
+const LANGS_FR={'Ghanaian Pidgin':'Pidgin ghanéen','Ivorian French':'Français ivoirien','Beninese French':'Français béninois'};
+const cName=c=>S.ui==='fr'&&c==='BJ'?'Bénin':((CFG&&CFG.countries)||{})[c]||c;
+function localSection(){const ks=Object.keys(LOCAL);if(!ks.length)return '';
+  const host=(HOST&&HOST.hostCountry)||ME.hostCountry,cur=ks.includes(S.local)?S.local:ks.includes(host)?host:ks[0],list=LOCAL[cur];
+  if(ks.includes(host)){ks.splice(ks.indexOf(host),1);ks.unshift(host)}
+  return `<div class="sec"><h2>${L('Local phrases','Expressions locales')}</h2><span>${L('What people say every day','Ce qu’on dit au quotidien')}</span></div>
+   <div class="cats">${ks.map(k=>`<button data-local="${k}" aria-pressed="${k===cur}">${esc(cName(k))}</button>`).join('')}</div>
+   <div class="card" style="padding:6px 16px">${list.map(p=>`<div class="phrase"><div><b>${esc(p.text)}</b><span>${esc(L(p.en,p.fr))}</span></div><small class="lng">${esc(L(p.lang,LANGS_FR[p.lang]||p.lang))}</small></div>`).join('')}</div>
+   ${list.some(p=>!p.checked)?`<p class="demo">${L('Draft examples. A local speaker still needs to check these phrases.','Exemples provisoires. Une personne qui parle la langue doit encore les vérifier.')}</p>`:''}`}
 function renderLearn(){
   const c=S.course,name=c==='fr'?L('French','français'):L('English','anglais');
   const xpToday=S.dayXp.d===day()?S.dayXp.x:0;
@@ -127,7 +136,8 @@ function renderLearn(){
    <div class="sec"><h2>${L('Phrasebook','Phrases utiles')}</h2><span>${L('Tap to listen','Touche pour écouter')}</span></div>
    <div class="cats">${Object.entries(PHR).map(([k,v])=>`<button data-phr="${k}" aria-pressed="${S.phrase===k}">${L(v.en,v.fr)}</button>`).join('')}</div>
    <div class="card" style="padding:6px 16px">${PHR[S.phrase].a.map((it,i)=>{const p=pairOf(it,c);return `<button class="phrase" data-say="${i}"><div><b>${esc(p.t)}</b><span>${esc(p.n)}</span></div><div class="spk">${ico('vol')}</div></button>`}).join('')}</div>
-   <p class="demo">${L('Audio uses your device’s voice. Quality depends on your phone.','L’audio utilise la voix de ton appareil. La qualité dépend de ton téléphone.')}</p></div>`}
+   <p class="demo">${L('Audio uses your device’s voice. Quality depends on your phone.','L’audio utilise la voix de ton appareil. La qualité dépend de ton téléphone.')}</p>
+   ${localSection()}</div>`}
 
 /* ---------- lesson player ---------- */
 let LS=null;
@@ -294,13 +304,14 @@ function pwSheet(){sheet(`<h3>${L('Change password','Changer le mot de passe')}<
 
 
 /* ---------- events ---------- */
-document.addEventListener('click',async e=>{const t=e.target.closest('[data-ui],[data-ci],[data-jump],[data-course],[data-lesson],[data-phr],[data-say],[data-ask],[data-profile],[data-av],[data-arrive],[data-off],#shClose,#tell,#snd,#pf-save,#pf-out,#pf-pw,#pw-go,#to .opt');if(!t)return;
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-ui],[data-ci],[data-jump],[data-course],[data-lesson],[data-phr],[data-local],[data-say],[data-ask],[data-profile],[data-av],[data-arrive],[data-off],#shClose,#tell,#snd,#pf-save,#pf-out,#pf-pw,#pw-go,#to .opt');if(!t)return;
   if(t.dataset.ui){S.ui=t.dataset.ui;save();try{localStorage.setItem('yb-ui',S.ui)}catch(er){};document.documentElement.lang=S.ui;renderAll();YB.api('PATCH','/api/me',{uiLang:S.ui}).catch(()=>{})}
   else if(t.dataset.ci)setCheckin(t.dataset.ci);
   else if(t.dataset.jump){if('closesheet' in t.dataset)closeSheet();go(t.dataset.jump)}
   else if(t.dataset.course){S.course=t.dataset.course;save();renderLearn();YB.api('PATCH','/api/me',{course:S.course}).catch(()=>{})}
   else if(t.dataset.lesson)openLesson(t.dataset.lesson);
   else if(t.dataset.phr){S.phrase=t.dataset.phr;save();renderLearn()}
+  else if(t.dataset.local){const x=$('#v-learn .cats [data-local]').parentNode.scrollLeft;S.local=t.dataset.local;save();renderLearn();$('#v-learn .cats [data-local]').parentNode.scrollLeft=x}
   else if(t.dataset.say!==undefined){const p=pairOf(PHR[S.phrase].a[+t.dataset.say],S.course);say(p.t,TL(S.course))}
   else if(t.dataset.ask)ask(t.dataset.ask);
   else if(t.dataset.profile!==undefined)profileSheet();

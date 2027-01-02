@@ -217,3 +217,12 @@ footer .mail{display:inline-block;padding:6px 0;font-size:15px;font-weight:600;c
 }
 @media (max-width:980px){.hgoals{order:1;margin-top:0}.mapcard{order:2}}
 @media (max-width:560px){.hero{padding-top:92px}.hero .tag{margin-bottom:14px}.hero p.lead{margin-top:14px}.hero .cta{margin-top:22px}}
+
+/* 12-week preparation */
+.prep{margin-top:28px;padding:32px 30px;border-radius:28px;background:var(--surface);box-shadow:var(--s1)}
+.prep .prh h3{font-size:24px;color:var(--head);margin:10px 0 6px}.prep p{color:var(--muted);font-size:15px;margin:0}
+.prw{list-style:none;margin:24px 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.prw li{border-top:3px solid var(--orange);padding-top:14px}.prw small{color:var(--orange);font-weight:600;font-size:13px}.prw h4{font-size:17px;color:var(--head);margin:2px 0 6px}
+.pre{background:#133052;border-radius:20px;padding:20px 24px;color:#fff}.pre ul{margin:10px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px 28px;font-size:15px}
+.pre li{position:relative;padding-left:24px}.pre li::before{content:"✓";position:absolute;left:0;color:#F3A45C;font-weight:700}
+@media (max-width:860px){.prep{padding:26px 20px;margin-top:42px}.prw,.pre ul{grid-template-columns:1fr}}

@@ -1,0 +1,7 @@
+Youth Bridge sound files
+
+words/fr   Computer voice made with Piper, voice "siwis" (SIWIS French Speech Synthesis Database, CC BY 4.0,
+           https://datashare.ed.ac.uk/handle/10283/2353). Trimmed and adjusted in volume.
+words/en   Computer voice made with Piper, voice "alba" (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/).
+           Trimmed and adjusted in volume.
+gh, lr     Recorded by local speakers for Youth Bridge. Not for reuse without permission.

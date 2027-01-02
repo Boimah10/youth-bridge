@@ -469,6 +469,12 @@ function serveStatic(req, res, pathname) {
     if (file.endsWith('sw.js')) h['service-worker-allowed'] = '/';
     h.etag = '"' + crypto.createHash('sha1').update(data).digest('base64url').slice(0, 16) + '"';
     if (req.headers['if-none-match'] === h.etag) { res.writeHead(304, h); return res.end(); } // saves data on slow connections
+    if (ext === '.mp3') { // iPhones ask for sound files in parts
+      h['accept-ranges'] = 'bytes'; const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
+      if (m) { const a = +m[1], z = Math.min(m[2] ? +m[2] : data.length - 1, data.length - 1);
+        if (a > z) { res.writeHead(416, { 'content-range': 'bytes */' + data.length }); return res.end(); }
+        h['content-range'] = `bytes ${a}-${z}/${data.length}`; h['content-length'] = z - a + 1; res.writeHead(206, h); return res.end(data.subarray(a, z + 1)); }
+    }
     res.writeHead(200, h); res.end(data);
   });
 }

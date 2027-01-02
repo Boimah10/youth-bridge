@@ -60,6 +60,10 @@ async function sseListen(c, onEvent) {
     ok(Object.keys(localPhrases({ drafts: true })).length === 5 && Object.values(LOCAL).flat().every((p) => p.length >= 5 && p.slice(0, 4).every(Boolean)), 'demo has local phrases for all five countries');
     const clips = Object.values(LOCAL).flat().map((p) => p[5]).filter(Boolean), got = await Promise.all(clips.map((c) => fetch(base + c)));
     ok(clips.length > 0 && got.every((r) => r.status === 200 && r.headers.get('content-type') === 'audio/mpeg'), 'every voice clip can be played');
+    const slug = (t) => t.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), dir = path.join(__dirname, '../public/audio/words');
+    const missing = require('../lib/lessons.data').flatMap((u) => u.lessons).flatMap((l) => l.items).flatMap((i) => [['fr', i[0]], ['en', i[1]]]).filter(([l, t]) => !fs.existsSync(path.join(dir, l, slug(t) + '.mp3')));
+    ok(!missing.length, 'every lesson word has a sound file' + (missing.length ? ': missing ' + missing.join('; ') : ''));
+    const part = await fetch(base + '/audio/words/fr/bonjour.mp3', { headers: { range: 'bytes=0-1' } }); ok(part.status === 206 && (await part.arrayBuffer()).byteLength === 2, 'sound files can be sent in parts (iPhone)');
     const mix = localPhrases({ data: { LR: [['a', 'b', 'c', 'd', true], ['e', 'b', 'c', 'd', false]], GH: [['a', 'b', 'c', 'd', false]] } });
     ok(mix.LR.length === 1 && mix.LR[0].text === 'a' && !mix.GH, 'only checked phrases are published'); }
   r = await st.call('POST', '/api/progress', { lessonId: 'u1l1', gain: 40, accuracy: 90 }); ok(r.json.saved === 1, 'lesson progress saved');

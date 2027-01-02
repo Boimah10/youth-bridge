@@ -56,7 +56,7 @@ async function flushQueue(quiet){if(!S.queue.length||!online())return;const q=[.
    S.queue=S.queue.filter(x=>!q.includes(x));save();if(!quiet){toast(L('Back online. Everything is saved.','De retour en ligne. Tout est enregistré.'));renderAll()}}catch(e){}}
 
 const TL=c=>c==='fr'?'fr-FR':'en-GB';
-function say(text,lang){try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=.88;speechSynthesis.speak(u)}catch(e){}}
+const say=YB.say;
 const pairOf=(it,c)=>c==='fr'?{t:it[0],n:it[1]}:{t:it[1],n:it[0]};
 /* ---------- toast, sheet, confetti ---------- */
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
@@ -122,9 +122,8 @@ function localSection(){const ks=Object.keys(LOCAL);if(!ks.length)return '';
    ${list.some(p=>p.audio)?`<p class="demo">${L('Tap a phrase to hear a local speaker.','Touche une expression pour écouter une personne du pays.')}</p>`:''}
    ${list.some(p=>!p.checked)?`<p class="demo">${L('Draft examples. A local speaker still needs to check these phrases.','Exemples provisoires. Une personne qui parle la langue doit encore les vérifier.')}</p>`:''}`}
 /* voice clips are fetched ahead of time, so they play at once and keep working offline */
-const CLIPS={};let player=null;
-function loadClips(){Object.values(LOCAL).flat().forEach(p=>{if(p.audio&&!CLIPS[p.audio])fetch(p.audio).then(r=>r.ok?r.blob():null).then(b=>{if(b)CLIPS[p.audio]=URL.createObjectURL(b)}).catch(()=>{})})}
-function playClip(src){try{speechSynthesis.cancel()}catch(e){}if(!player)player=new Audio();player.pause();player.src=CLIPS[src]||src;player.play().catch(()=>toast(L('This recording could not be played. Try again when you are online.','Impossible de lire cet enregistrement. Réessaie une fois en ligne.')))}
+function loadClips(){const t=S.course;return YB.preload([...Object.values(LOCAL).flat().map(p=>p.audio).filter(Boolean),...ALL.flatMap(l=>l.items).map(i=>YB.wordSrc(pairOf(i,t).t,TL(t)))])}
+const playClip=src=>YB.play(src,()=>toast(L('This recording could not be played. Try again when you are online.','Impossible de lire cet enregistrement. Réessaie une fois en ligne.')));
 function renderLearn(){
   const c=S.course,name=c==='fr'?L('French','français'):L('English','anglais');
   const xpToday=S.dayXp.d===day()?S.dayXp.x:0;
@@ -141,7 +140,7 @@ function renderLearn(){
    <div class="sec"><h2>${L('Phrasebook','Phrases utiles')}</h2><span>${L('Tap to listen','Touche pour écouter')}</span></div>
    <div class="cats">${Object.entries(PHR).map(([k,v])=>`<button data-phr="${k}" aria-pressed="${S.phrase===k}">${L(v.en,v.fr)}</button>`).join('')}</div>
    <div class="card" style="padding:6px 16px">${PHR[S.phrase].a.map((it,i)=>{const p=pairOf(it,c);return `<button class="phrase" data-say="${i}"><div><b>${esc(p.t)}</b><span>${esc(p.n)}</span></div><div class="spk">${ico('vol')}</div></button>`}).join('')}</div>
-   <p class="demo">${L('Audio uses your device’s voice. Quality depends on your phone.','L’audio utilise la voix de ton appareil. La qualité dépend de ton téléphone.')}</p>
+   <p class="demo">${L('These words use a computer voice.','Ces mots utilisent une voix de synthèse.')}</p>
    ${localSection()}</div>`}
 
 /* ---------- lesson player ---------- */
@@ -157,7 +156,7 @@ function buildSteps(les,c){
   return {les,c,items,st,n:0,ok:0,tries:0,xp:0}}
 function openLesson(id){const les=ALL.find(l=>l.id===id);if(!les||!unlocked(les)){toast(L('Finish the earlier lesson first.','Termine d’abord la leçon précédente.'));return}
   LS=buildSteps(les,S.course);$('#player').classList.add('on');renderStep();vib(10)}
-function closePlayer(){$('#player').classList.remove('on');LS=null;try{speechSynthesis.cancel()}catch(e){}renderLearn();renderHome()}
+function closePlayer(){$('#player').classList.remove('on');LS=null;YB.hush();renderLearn();renderHome()}
 function frame(inner,btn,extra=''){const pct=Math.round(100*LS.n/LS.st.length),prev=LS.shown||0;LS.shown=pct;
   $('#player').innerHTML=`<div class="p-top"><button data-x aria-label="${L('Close lesson','Fermer la leçon')}">${ico('x')}</button><div class="bar"><i style="width:${prev}%"></i></div><span class="chip nv">${LS.n+1}/${LS.st.length}</span></div>
   <div class="p-body">${inner}</div>${btn}<div class="feed" id="feed"></div>`;
@@ -313,7 +312,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-ui],
   if(t.dataset.ui){S.ui=t.dataset.ui;save();try{localStorage.setItem('yb-ui',S.ui)}catch(er){};document.documentElement.lang=S.ui;renderAll();YB.api('PATCH','/api/me',{uiLang:S.ui}).catch(()=>{})}
   else if(t.dataset.ci)setCheckin(t.dataset.ci);
   else if(t.dataset.jump){if('closesheet' in t.dataset)closeSheet();go(t.dataset.jump)}
-  else if(t.dataset.course){S.course=t.dataset.course;save();renderLearn();YB.api('PATCH','/api/me',{course:S.course}).catch(()=>{})}
+  else if(t.dataset.course){S.course=t.dataset.course;save();renderLearn();loadClips();YB.api('PATCH','/api/me',{course:S.course}).catch(()=>{})}
   else if(t.dataset.lesson)openLesson(t.dataset.lesson);
   else if(t.dataset.phr){S.phrase=t.dataset.phr;save();renderLearn()}
   else if(t.dataset.local){const x=$('#v-learn .cats [data-local]').parentNode.scrollLeft;S.local=t.dataset.local;save();renderLearn();$('#v-learn .cats [data-local]').parentNode.scrollLeft=x}
@@ -323,7 +322,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-ui],
   else if(t.dataset.profile!==undefined)profileSheet();
   else if(t.dataset.av){ME.avatar=t.dataset.av;$$('#sw .av-btn').forEach(b=>{const on=b.dataset.av===ME.avatar;b.setAttribute('aria-pressed',on);b.innerHTML=on?ico('check'):''})}
   else if(t.dataset.arrive!==undefined){try{await YB.api('POST','/api/arrival',{});ME.arrived=true;confetti();toast(L('Thanks. Your coordinator has been told.','Merci. Ton coordinateur a été prévenu.'));renderTrip()}catch(er){toast(er.message)}}
-  else if(t.dataset.off){try{await loadLessons();try{const c=navigator.serviceWorker&&navigator.serviceWorker.controller;c&&c.postMessage('refresh')}catch(er){};renderLearn();toast(L('Lessons downloaded for offline use.','Leçons téléchargées pour une utilisation hors ligne.'))}catch(er){toast(L('Could not download. Check your connection.','Téléchargement impossible. Vérifie ta connexion.'))}}
+  else if(t.dataset.off){try{await loadLessons();try{const c=navigator.serviceWorker&&navigator.serviceWorker.controller;c&&c.postMessage('refresh')}catch(er){};await loadClips();renderLearn();toast(L('Lessons downloaded for offline use.','Leçons téléchargées pour une utilisation hors ligne.'))}catch(er){toast(L('Could not download. Check your connection.','Téléchargement impossible. Vérifie ta connexion.'))}}
   else if(t.id==='shClose')closeSheet();
   else if(t.id==='tell')tellSheet();
   else if(t.id==='snd'){const sel=$('#to .opt.sel');if(!sel){toast(L('Choose what it is about first.','Choisis d’abord le sujet.'));return}try{await YB.api('POST','/api/concerns',{topic:sel.dataset.o,message:$('#tx').value});closeSheet();toast(L('Sent to your coordinator and the safeguarding team.','Envoyé à ton coordinateur et à l’équipe de protection.'))}catch(er){toast(er.message)}}

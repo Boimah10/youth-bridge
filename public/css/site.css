@@ -226,3 +226,5 @@ footer .mail{display:inline-block;padding:6px 0;font-size:15px;font-weight:600;c
 .pre li{position:relative;padding-left:24px}.pre li::before{content:"✓";position:absolute;left:0;color:#F3A45C;font-weight:700}
 @media (max-width:860px){.prep{padding:26px 20px;margin-top:42px}.prw,.pre ul{grid-template-columns:1fr}}
 @media (max-width:700px){.banner img{height:auto}}
+.flags{margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.18)}.flags b{font-size:13px;font-weight:600;color:#F3A45C}
+.flags ul{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:12px 28px}.flags li{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500}.flags svg{width:36px;height:24px;border-radius:4px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
